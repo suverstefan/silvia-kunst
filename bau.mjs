@@ -86,10 +86,42 @@ const anschrift = `${text(k.strasse)}<br>${text(k.ort)}`;
 
 const nav = [['index', 'Galerie'], ['jahreszeiten', 'Jahreszeiten'], ['reisen', 'Reisen'], ['ausstellungen', 'Ausstellung'], ['profil', 'Profil']];
 
-function seite(id, { titel, beschreibung, akzent, banner, bannerBild, bannerAlt, zitate = [], form = '', inhalt }) {
+// Vorschaubild für WhatsApp, Facebook und Co.: Gemälde oben, Schriftzug darunter. Die Mitte bleibt auch bei quadratischem Zuschnitt lesbar.
+const zug = await sharp(join(WURZEL, 'statisch/bilder/schriftzug.webp')).resize({ width: 560 }).png().toBuffer();
+const zugHoehe = (await sharp(zug).metadata()).height;
+const vorschauen = new Map();
+function vorschau(b) {
+  const datei = `bilder/teilen-${b.name}.jpg`;
+  if (!vorschauen.has(datei)) vorschauen.set(datei, (async () => {
+    const oben = await sharp(join(OUT, 'bilder', `${b.name}-1600.webp`)).resize(1200, 430, { fit: 'cover' }).toBuffer();
+    await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#fff' } })
+      .composite([{ input: oben, top: 0, left: 0 }, { input: zug, left: 320, top: Math.round(430 + (200 - zugHoehe) / 2) }])
+      .jpeg({ quality: 82, mozjpeg: true }).toFile(join(OUT, datei));
+  })());
+  return SITE + datei;
+}
+
+// Angaben für Suchmaschinen (schema.org)
+const jsonLd = d => `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`;
+const plzOrt = String(k.ort ?? '').trim().match(/^(\d{5})\s+(.*)$/);
+const kuenstlerin = {
+  '@type': 'Person', '@id': SITE + '#kuenstlerin', name: k.name, jobTitle: 'Malerin', url: SITE, email: k.email, telephone: telefon.slice(4),
+  address: { '@type': 'PostalAddress', streetAddress: k.strasse, ...(plzOrt ? { postalCode: plzOrt[1], addressLocality: plzOrt[2] } : { addressLocality: k.ort }), addressCountry: 'DE' },
+};
+const werkDaten = w => ({
+  '@type': 'VisualArtwork', name: w.titel, artform: 'Malerei', ...(w.technik && { artMedium: w.technik }),
+  image: w.bilder.map(b => `${SITE}bilder/${b.name}-1600.webp`), creator: { '@id': SITE + '#kuenstlerin' },
+});
+
+function seite(id, { titel, beschreibung, akzent, banner, bannerBild, bannerAlt, zitate = [], form = '', inhalt, art = 'WebPage', daten = {}, verborgen = false }) {
   const url = SITE + (id === 'index' ? '' : id + '.html');
   const w = bannerBild ? null : hole(banner) ?? hole(start.banner) ?? Object.keys(werke).map(hole).find(Boolean);
   const b = bannerBild ?? w.bilder[0], alt = bannerAlt ?? `${w.titel}, Ausschnitt`;
+  const teilWerk = w ?? hole(start.banner), teilBild = vorschau(teilWerk?.bilder[0] ?? b);
+  const schema = { '@context': 'https://schema.org', '@graph': [
+    kuenstlerin, { '@type': 'WebSite', '@id': SITE + '#website', url: SITE, name: k.name, inLanguage: 'de', publisher: { '@id': SITE + '#kuenstlerin' } },
+    { '@type': art, '@id': url, url, name: titel, description: beschreibung, inLanguage: 'de', isPartOf: { '@id': SITE + '#website' }, primaryImageOfPage: teilBild, ...daten },
+  ] };
   writeFileSync(join(OUT, id + '.html'), `<!DOCTYPE html>
 <html lang="de">
 <head>
@@ -98,10 +130,26 @@ function seite(id, { titel, beschreibung, akzent, banner, bannerBild, bannerAlt,
 <title>${titel}</title>
 <meta name="description" content="${esc(beschreibung)}">
 <link rel="canonical" href="${url}">
-<meta property="og:type" content="website"><meta property="og:locale" content="de_DE">
-<meta property="og:title" content="${esc(titel)}"><meta property="og:description" content="${esc(beschreibung)}">
-<meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}bilder/vorschau.jpg">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="robots" content="${verborgen ? 'noindex, follow' : 'index, follow, max-image-preview:large'}">
+<meta name="author" content="${esc(k.name)}">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${esc(k.name)}">
+<meta property="og:locale" content="de_DE">
+<meta property="og:title" content="${esc(titel)}">
+<meta property="og:description" content="${esc(beschreibung)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${teilBild}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(teilWerk ? `Gemälde „${teilWerk.titel}“ mit dem Schriftzug ${k.name}` : k.name)}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+${verborgen ? '' : jsonLd(schema)}
 <link rel="preload" href="schrift/alegreya-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="stil.css">
 </head>
@@ -131,6 +179,8 @@ ${inhalt}
 </html>
 `);
 }
+
+const werkliste = rs => gefuellt(rs).flat().map((v, i) => ({ '@type': 'ListItem', position: i + 1, item: werkDaten(hole(v)) }));
 
 // ---------- Startseite ----------
 const gruppe = (href, verweis, name, zusatz, r) => {
@@ -164,13 +214,13 @@ ${start.zitat ? `<blockquote class="spruch"><p>${text(start.zitat)}</p><footer>$
 const zeiten = [['winter', 'Winter'], ['fruehling', 'Frühling'], ['sommer', 'Sommer'], ['herbst', 'Herbst']];
 seite('jahreszeiten', {
   titel: 'Jahreszeiten | Silvia Sulovsky', beschreibung: 'Winter, Frühling, Sommer und Herbst: Landschaften und Naturbilder in Acryl von Silvia Sulovsky.',
-  akzent: '#b8391c', banner: jz.banner,
+  akzent: '#b8391c', banner: jz.banner, art: 'CollectionPage', daten: { mainEntity: { '@type': 'ItemList', itemListElement: werkliste(zeiten.flatMap(([i]) => jz[i] ?? [])) } },
   inhalt: `<div class="einleitung"><h1>Jahreszeiten</h1><nav class="unter" aria-label="Jahreszeiten">${zeiten.map(([i, t]) => `<a href="#${i}">${t}</a>`).join('')}</nav></div>
 ${zeiten.map(([i, t]) => `<section class="wand" id="${i}"><h2>${t}</h2>\n${reihen(jz[i])}</section>`).join('\n')}`,
 });
 seite('reisen', {
   titel: 'Reiseimpressionen | Silvia Sulovsky', beschreibung: 'Reiseimpressionen von Silvia Sulovsky: Oakland, Rio de Janeiro, Elba, Provence, Toscana und der Orient in Acryl.',
-  akzent: '#b5401d', banner: reisen.banner,
+  akzent: '#b5401d', banner: reisen.banner, art: 'CollectionPage', daten: { mainEntity: { '@type': 'ItemList', itemListElement: werkliste(reisen.reihen) } },
   inhalt: `<div class="einleitung"><h1>Reiseimpressionen</h1>${absaetze(reisen.text)}</div>
 <section class="wand">${reihen(reisen.reihen)}</section>`,
 });
@@ -180,7 +230,7 @@ const zeilen = (...z) => { const s = z.filter(Boolean).join('<br>'); return s ? 
 const kollektion = gefuellt(au.kollektion);
 seite('ausstellungen', {
   titel: 'Ausstellung | Silvia Sulovsky', beschreibung: `Bisherige Ausstellungen, aktuelle Kollektion und weitere Arbeiten von Silvia Sulovsky, zuletzt „${a.titel}“ in ${a.ort}, ${String(a.plz_ort ?? '').replace(/^\d+\s*/, '')}.`,
-  akzent: '#4d6b16', banner: au.banner,
+  akzent: '#4d6b16', banner: au.banner, art: 'CollectionPage', daten: { mainEntity: { '@type': 'ItemList', itemListElement: werkliste([...(au.kollektion ?? []), ...(au.reihen ?? [])]) } },
   inhalt: `<section class="schau"><div class="schau-bild">${werk(au.bild)}</div>
 <div class="schau-text"><h1>Bisherige Ausstellungen</h1>
 <h2>${text(a.titel)}</h2>
@@ -197,7 +247,7 @@ ${reihen(au.reihen)}</section>`,
 const portrait = bild(profil.portrait), atelier = bild(profil.atelierbild);
 seite('profil', {
   titel: 'Profil | Silvia Sulovsky', beschreibung: 'Silvia Sulovsky, geboren 1964 in Leutkirch im Allgäu: Vita, Bilder und Technik.',
-  akzent: '#4a4a78', banner: start.banner, ...(portrait && { bannerBild: portrait, bannerAlt: 'Silvia Sulovsky', form: 'portrait', zitate: (profil.zitate ?? []).slice(0, 2) }),
+  akzent: '#4a4a78', banner: start.banner, art: 'ProfilePage', daten: { mainEntity: { '@id': SITE + '#kuenstlerin' } }, ...(portrait && { bannerBild: portrait, bannerAlt: 'Silvia Sulovsky', form: 'portrait', zitate: (profil.zitate ?? []).slice(0, 2) }),
   inhalt: `<h1 class="leise">Profil</h1>
 <section class="spalten"><div>
 <h2>Meine Bilder</h2>
@@ -214,14 +264,14 @@ ${jahre(profil.vita, 'text')}
 
 // ---------- Rechtliches ----------
 seite('impressum', {
-  titel: 'Impressum | Silvia Sulovsky', beschreibung: 'Impressum der Website von Silvia Sulovsky.', akzent: '#a3303a', banner: au.banner,
+  titel: 'Impressum | Silvia Sulovsky', beschreibung: 'Impressum der Website von Silvia Sulovsky.', akzent: '#a3303a', banner: au.banner, verborgen: true,
   inhalt: `<section class="lesen"><h1>Impressum</h1>
 <p>${text(k.name)}<br>${anschrift}</p>
 <p>Mobil: ${telLink}<br>E-Mail: ${mailLink}</p>
 <h2>Urheberrecht</h2><p>Alle auf dieser Website gezeigten Werke und Fotografien sind urheberrechtlich geschützt. Eine Verwendung ist nur mit schriftlicher Zustimmung von Silvia Sulovsky gestattet.</p></section>`,
 });
 seite('datenschutz', {
-  titel: 'Datenschutz | Silvia Sulovsky', beschreibung: 'Datenschutzhinweise der Website von Silvia Sulovsky.', akzent: '#a3303a', banner: au.banner,
+  titel: 'Datenschutz | Silvia Sulovsky', beschreibung: 'Datenschutzhinweise der Website von Silvia Sulovsky.', akzent: '#a3303a', banner: au.banner, verborgen: true,
   inhalt: `<section class="lesen"><h1>Datenschutz</h1>
 <h2>Verantwortlich</h2><p>${text(k.name)}, ${text(k.strasse)}, ${text(k.ort)}, ${mailLink}</p>
 <h2>Besuch der Website</h2><p>Diese Website setzt keine Cookies, nutzt keine Besucherstatistik und bindet keine Inhalte weiterer Anbieter ein. Schriften und Bilder werden zusammen mit der Website ausgeliefert.</p>
@@ -236,9 +286,14 @@ for (const [alt, neu] of Object.entries(umleitung)) {
   mkdirSync(join(OUT, alt));
   writeFileSync(join(OUT, alt, 'index.html'), `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Weiterleitung</title><meta http-equiv="refresh" content="0; url=../${neu}"><link rel="canonical" href="${SITE}${neu.replace('index.html', '').replace(/#.*/, '')}"></head><body><p><a href="../${neu}">Weiter zur Seite</a></p></body></html>\n`);
 }
-writeFileSync(join(OUT, '404.html'), `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Seite nicht gefunden | Silvia Sulovsky</title><style>body{font:1.2rem/1.5 "Alegreya Sans",sans-serif;max-width:32em;margin:15vh auto;padding:0 16px;color:#1c1c1c}a{color:#a3303a}</style></head><body><h1>Seite nicht gefunden</h1><p>Diese Adresse gibt es nicht (mehr). <a href="${SITE}">Zur Galerie von Silvia Sulovsky</a></p></body></html>\n`);
+writeFileSync(join(OUT, '404.html'), `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Seite nicht gefunden | Silvia Sulovsky</title><meta name="robots" content="noindex"><link rel="icon" href="${SITE}favicon.ico"><style>body{font:1.2rem/1.5 "Alegreya Sans",sans-serif;max-width:32em;margin:15vh auto;padding:0 16px;color:#1c1c1c}a{color:#a3303a}</style></head><body><h1>Seite nicht gefunden</h1><p>Diese Adresse gibt es nicht (mehr). <a href="${SITE}">Zur Galerie von Silvia Sulovsky</a></p></body></html>\n`);
 const ids = ['', ...nav.slice(1).map(n => n[0] + '.html')];
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${ids.map(i => `<url><loc>${SITE}${i}</loc></url>`).join('')}</urlset>\n`);
 writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
+writeFileSync(join(OUT, 'site.webmanifest'), JSON.stringify({
+  name: `${k.name}, Malerei`, short_name: k.name, lang: 'de', start_url: './', display: 'browser', background_color: '#ffffff', theme_color: '#ffffff',
+  icons: [192, 512].map(n => ({ src: `icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png' })),
+}, null, 2));
+await Promise.all(vorschauen.values());
 if (!existsSync(join(OUT, 'index.html'))) throw new Error('Startseite fehlt');
 console.log(`fertig: ${Object.keys(werke).length} Werke, ${vergeben.size} Bilder`);
