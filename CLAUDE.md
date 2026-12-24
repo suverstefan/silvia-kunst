@@ -7,7 +7,7 @@ Statische Künstlerinnen-Website auf GitHub Pages. Antworten und Commit-Texte au
 - `inhalt/seiten/*.json`: Texte und Anordnung je Seite. `reihen` verweisen auf Werk-Kennungen.
 - `bilder/`: Fotos in Originalgröße (jpg, png, webp). Verkleinert wird beim Bauen.
 - `statisch/`: `stil.css`, `lupe.js` (Vollbildansicht), Schrift, Schriftzug, Favicon und App-Symbole.
-- Vorschaubilder für WhatsApp und Co. (`teilen-*.jpg`) entstehen beim Bauen aus dem Kopfbild der jeweiligen Seite und dem Schriftzug.
+- Vorschaubilder für WhatsApp und Co. (`teilen-*.jpg`) entstehen beim Bauen: zwei Reihen ganzer Gemälde der jeweiligen Seite, dazwischen der Schriftzug.
 - `bau.mjs`: erzeugt alle Seiten nach `_site/` (nicht im Repo).
 - `.pages.yml`: Felder der Bearbeitungsoberfläche Pages CMS.
 

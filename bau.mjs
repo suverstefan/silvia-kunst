@@ -86,17 +86,55 @@ const anschrift = `${text(k.strasse)}<br>${text(k.ort)}`;
 
 const nav = [['index', 'Galerie'], ['jahreszeiten', 'Jahreszeiten'], ['reisen', 'Reisen'], ['ausstellungen', 'Ausstellung'], ['profil', 'Profil']];
 
-// Vorschaubild für WhatsApp, Facebook und Co.: Gemälde oben, Schriftzug darunter. Die Mitte bleibt auch bei quadratischem Zuschnitt lesbar.
-const zug = await sharp(join(WURZEL, 'statisch/bilder/schriftzug.webp')).resize({ width: 560 }).png().toBuffer();
+// Vorschaubild für WhatsApp, Facebook und Co. (1200 × 630): zwei Reihen ganzer Gemälde, dazwischen der Schriftzug.
+// Der Schriftzug steht in der Mitte und bleibt auch beim quadratischen Zuschnitt (kleine Ansicht) ganz sichtbar.
+const T = { b: 1200, h: 630, rand: 14, luecke: 12, zug: 520 };
+const zug = await sharp(join(WURZEL, 'statisch/bilder/schriftzug.webp')).trim().resize({ width: T.zug }).png().toBuffer();
 const zugHoehe = (await sharp(zug).metadata()).height;
-const vorschauen = new Map();
-function vorschau(b) {
-  const datei = `bilder/teilen-${b.name}.jpg`;
-  if (!vorschauen.has(datei)) vorschauen.set(datei, (async () => {
-    const oben = await sharp(join(OUT, 'bilder', `${b.name}-1600.webp`)).resize(1200, 430, { fit: 'cover' }).toBuffer();
-    await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#fff' } })
-      .composite([{ input: oben, top: 0, left: 0 }, { input: zug, left: 320, top: Math.round(430 + (200 - zugHoehe) / 2) }])
-      .jpeg({ quality: 82, mozjpeg: true }).toFile(join(OUT, datei));
+const vorschauen = [];
+// Wählt aus den ersten Werken zwei Reihen, die ohne Beschneiden bündig abschließen. Früh genannte Werke haben Vorrang.
+function teilReihen(liste, spiel = 22) {
+  const hoehe = r => (T.b - 2 * T.rand - (r.length - 1) * T.luecke) / r.reduce((a, i) => a + ratio(liste[i]), 0);
+  const ziel = (T.h - 2 * T.rand - zugHoehe - 44) / 2, alle = [];
+  const suche = (r, ab) => {
+    if (r.length >= 3) { const h = hoehe(r); if (Math.abs(h - ziel) < spiel) alle.push({ r, h, m: r.reduce((a, i) => a | 1 << i, 0), s: r.reduce((a, i) => a + i, 0) }); }
+    if (r.length < 6) for (let i = ab; i < liste.length; i++) suche([...r, i], i + 1);
+  };
+  suche([], 0);
+  let best = null;
+  for (const o of alle) for (const u of alle) {
+    if (o.m & u.m || !(o.m & 1)) continue;
+    const wert = Math.abs(o.h + u.h - 2 * ziel) * 1.5 + Math.abs(o.h - u.h) * 0.5 + (o.s + u.s) * 0.4 - (o.r.length + u.r.length) * 6;
+    if (!best || wert < best.wert) best = { wert, o, u };
+  }
+  if (!best && spiel < 50) return teilReihen(liste, 50);
+  return best && T.h - 2 * T.rand - best.o.h - best.u.h > zugHoehe + 12 && [best.o, best.u].map(x => x.r.map(i => liste[i]));
+}
+function vorschau(id, verweise, ersatz) {
+  const datei = `bilder/teilen-${id}.jpg`;
+  const liste = [...new Set(verweise.map(kurz))].map(hole).filter(Boolean).flatMap(w => w.bilder).slice(0, 18);
+  const zwei = teilReihen(liste);
+  vorschauen.push((async () => {
+    const lagen = [];
+    if (zwei) {
+      const hoehen = [];
+      for (const [n, r] of zwei.entries()) {
+        const h = Math.round((T.b - 2 * T.rand - (r.length - 1) * T.luecke) / r.reduce((a, b) => a + ratio(b), 0));
+        hoehen.push(h);
+        let x = T.rand;
+        for (const [i, b] of r.entries()) {
+          const w = i === r.length - 1 ? T.b - T.rand - x : Math.round(h * ratio(b));
+          lagen.push({ input: await sharp(join(OUT, 'bilder', `${b.name}-800.webp`)).resize(w, h, { fit: 'fill' }).sharpen({ sigma: 0.5 }).toBuffer(), left: x, top: n ? T.h - T.rand - h : T.rand });
+          x += w + T.luecke;
+        }
+      }
+      lagen.push({ input: zug, left: Math.round((T.b - T.zug) / 2), top: Math.round((T.rand + hoehen[0] + T.h - T.rand - hoehen[1] - zugHoehe) / 2) });
+    } else {
+      // Zu wenige Werke für zwei Reihen: ein Gemälde groß, Schriftzug darunter
+      lagen.push({ input: await sharp(join(OUT, 'bilder', `${ersatz.name}-1600.webp`)).resize(T.b, 430, { fit: 'cover' }).toBuffer(), left: 0, top: 0 },
+        { input: zug, left: Math.round((T.b - T.zug) / 2), top: Math.round(430 + (200 - zugHoehe) / 2) });
+    }
+    await sharp({ create: { width: T.b, height: T.h, channels: 3, background: '#fff' } }).composite(lagen).jpeg({ quality: 82, mozjpeg: true }).toFile(join(OUT, datei));
   })());
   return SITE + datei;
 }
@@ -113,11 +151,11 @@ const werkDaten = w => ({
   image: w.bilder.map(b => `${SITE}bilder/${b.name}-1600.webp`), creator: { '@id': SITE + '#kuenstlerin' },
 });
 
-function seite(id, { titel, beschreibung, akzent, banner, bannerBild, bannerAlt, zitate = [], form = '', inhalt, art = 'WebPage', daten = {}, verborgen = false }) {
+function seite(id, { titel, beschreibung, akzent, banner, bannerBild, bannerAlt, zitate = [], form = '', inhalt, art = 'WebPage', daten = {}, verborgen = false, teilen }) {
   const url = SITE + (id === 'index' ? '' : id + '.html');
   const w = bannerBild ? null : hole(banner) ?? hole(start.banner) ?? Object.keys(werke).map(hole).find(Boolean);
   const b = bannerBild ?? w.bilder[0], alt = bannerAlt ?? `${w.titel}, Ausschnitt`;
-  const teilWerk = w ?? hole(start.banner), teilBild = vorschau(teilWerk?.bilder[0] ?? b);
+  const teilBild = teilen ? vorschau(id, teilen, b) : `${SITE}bilder/teilen-index.jpg`;
   const schema = { '@context': 'https://schema.org', '@graph': [
     kuenstlerin, { '@type': 'WebSite', '@id': SITE + '#website', url: SITE, name: k.name, inLanguage: 'de', publisher: { '@id': SITE + '#kuenstlerin' } },
     { '@type': art, '@id': url, url, name: titel, description: beschreibung, inLanguage: 'de', isPartOf: { '@id': SITE + '#website' }, primaryImageOfPage: teilBild, ...daten },
@@ -143,7 +181,7 @@ function seite(id, { titel, beschreibung, akzent, banner, bannerBild, bannerAlt,
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${esc(teilWerk ? `Gemälde „${teilWerk.titel}“ mit dem Schriftzug ${k.name}` : k.name)}">
+<meta property="og:image:alt" content="Mehrere Gemälde mit dem Schriftzug ${esc(k.name)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
@@ -191,6 +229,7 @@ seite('index', {
   titel: 'Silvia Sulovsky | Malerei in Acryl, Atelier in Wiesloch',
   beschreibung: 'Bilder von Silvia Sulovsky: Landschaften, Jahreszeiten, Reiseimpressionen und Abstraktes in Acryl auf Leinwand und Holz. Atelier in Wiesloch.',
   akzent: '#a3303a', banner: start.banner,
+  teilen: [start.banner, start.gross, start.hoch, ...(start.rand ?? []), start.paar_links, start.paar_rechts, ...(start.unten ?? []), start.kachel_fruehling, start.kachel_reisen, start.kachel_winter, start.kachel_sommer, start.kachel_herbst, start.kachel_ausstellung],
   inhalt: `<section class="auftakt">
 <div class="a-links">${werk(start.gross)}<div class="paar">${werk(start.paar_links)}${werk(start.paar_rechts)}</div></div>
 <div class="a-text">
@@ -214,13 +253,13 @@ ${start.zitat ? `<blockquote class="spruch"><p>${text(start.zitat)}</p><footer>$
 const zeiten = [['winter', 'Winter'], ['fruehling', 'Frühling'], ['sommer', 'Sommer'], ['herbst', 'Herbst']];
 seite('jahreszeiten', {
   titel: 'Jahreszeiten | Silvia Sulovsky', beschreibung: 'Winter, Frühling, Sommer und Herbst: Landschaften und Naturbilder in Acryl von Silvia Sulovsky.',
-  akzent: '#b8391c', banner: jz.banner, art: 'CollectionPage', daten: { mainEntity: { '@type': 'ItemList', itemListElement: werkliste(zeiten.flatMap(([i]) => jz[i] ?? [])) } },
+  akzent: '#b8391c', banner: jz.banner, teilen: [jz.banner, ...zeiten.flatMap(([i]) => gefuellt(jz[i]).flat())], art: 'CollectionPage', daten: { mainEntity: { '@type': 'ItemList', itemListElement: werkliste(zeiten.flatMap(([i]) => jz[i] ?? [])) } },
   inhalt: `<div class="einleitung"><h1>Jahreszeiten</h1><nav class="unter" aria-label="Jahreszeiten">${zeiten.map(([i, t]) => `<a href="#${i}">${t}</a>`).join('')}</nav></div>
 ${zeiten.map(([i, t]) => `<section class="wand" id="${i}"><h2>${t}</h2>\n${reihen(jz[i])}</section>`).join('\n')}`,
 });
 seite('reisen', {
   titel: 'Reiseimpressionen | Silvia Sulovsky', beschreibung: 'Reiseimpressionen von Silvia Sulovsky: Oakland, Rio de Janeiro, Elba, Provence, Toscana und der Orient in Acryl.',
-  akzent: '#b5401d', banner: reisen.banner, art: 'CollectionPage', daten: { mainEntity: { '@type': 'ItemList', itemListElement: werkliste(reisen.reihen) } },
+  akzent: '#b5401d', banner: reisen.banner, teilen: [reisen.banner, ...gefuellt(reisen.reihen).flat()], art: 'CollectionPage', daten: { mainEntity: { '@type': 'ItemList', itemListElement: werkliste(reisen.reihen) } },
   inhalt: `<div class="einleitung"><h1>Reiseimpressionen</h1>${absaetze(reisen.text)}</div>
 <section class="wand">${reihen(reisen.reihen)}</section>`,
 });
@@ -230,7 +269,7 @@ const zeilen = (...z) => { const s = z.filter(Boolean).join('<br>'); return s ? 
 const kollektion = gefuellt(au.kollektion);
 seite('ausstellungen', {
   titel: 'Ausstellung | Silvia Sulovsky', beschreibung: `Bisherige Ausstellungen, aktuelle Kollektion und weitere Arbeiten von Silvia Sulovsky, zuletzt „${a.titel}“ in ${a.ort}, ${String(a.plz_ort ?? '').replace(/^\d+\s*/, '')}.`,
-  akzent: '#4d6b16', banner: au.banner, art: 'CollectionPage', daten: { mainEntity: { '@type': 'ItemList', itemListElement: werkliste([...(au.kollektion ?? []), ...(au.reihen ?? [])]) } },
+  akzent: '#4d6b16', banner: au.banner, teilen: [au.banner, au.bild, ...gefuellt(au.reihen).flat()], art: 'CollectionPage', daten: { mainEntity: { '@type': 'ItemList', itemListElement: werkliste([...(au.kollektion ?? []), ...(au.reihen ?? [])]) } },
   inhalt: `<section class="schau"><div class="schau-bild">${werk(au.bild)}</div>
 <div class="schau-text"><h1>Bisherige Ausstellungen</h1>
 <h2>${text(a.titel)}</h2>
@@ -294,6 +333,6 @@ writeFileSync(join(OUT, 'site.webmanifest'), JSON.stringify({
   name: `${k.name}, Malerei`, short_name: k.name, lang: 'de', start_url: './', display: 'browser', background_color: '#ffffff', theme_color: '#ffffff',
   icons: [192, 512].map(n => ({ src: `icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png' })),
 }, null, 2));
-await Promise.all(vorschauen.values());
+await Promise.all(vorschauen);
 if (!existsSync(join(OUT, 'index.html'))) throw new Error('Startseite fehlt');
 console.log(`fertig: ${Object.keys(werke).length} Werke, ${vergeben.size} Bilder`);
