@@ -1,0 +1,319 @@
+# Bearbeitungsoberfläche für https://app.pagescms.org
+media:
+  input: bilder
+  output: /bilder
+  extensions: [jpg, jpeg, png, webp]
+  rename: safe
+  maxsize: 25MB
+
+settings:
+  content:
+    merge: true
+
+content:
+  - name: werke
+    label: Werke (Bilder)
+    type: collection
+    path: inhalt/werke
+    format: json
+    filename: '{primary}.json'
+    view:
+      fields: [bilder, titel, technik, masse]
+      primary: titel
+      sort: [titel]
+    fields:
+      - name: titel
+        label: Titel
+        type: string
+        required: true
+      - name: technik
+        label: Technik
+        type: string
+        description: 'Zum Beispiel: Acryl auf Leinwand'
+      - name: masse
+        label: Maße in cm
+        type: string
+        description: 'Breite × Höhe, zum Beispiel: 100 × 80'
+      - name: bilder
+        label: Foto(s)
+        type: image
+        description: Mehrere Fotos nur bei mehrteiligen Werken. Bitte gerade und ohne Rahmen oder Wand zuschneiden.
+        required: true
+        options: { multiple: true }
+  - name: start
+    label: Startseite
+    type: file
+    path: inhalt/seiten/start.json
+    fields:
+      - name: banner
+        label: Bild ganz oben (Ausschnitt)
+        type: reference
+        options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel' }
+      - name: ueberschrift
+        label: Überschrift
+        type: string
+      - name: text
+        label: Text
+        type: text
+        description: Leerzeile = neuer Absatz
+      - name: gross
+        label: Großes Bild links oben
+        type: reference
+        options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel' }
+      - name: paar_links
+        label: Kleines Bild darunter links
+        type: reference
+        options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel' }
+      - name: paar_rechts
+        label: Kleines Bild darunter rechts
+        type: reference
+        options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel' }
+      - name: hoch
+        label: Hochformat in der Mitte
+        type: reference
+        options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel' }
+      - name: rand
+        label: Bilder am rechten Rand (3)
+        type: reference
+        options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel', multiple: true }
+      - name: unten
+        label: Große Bilder unten (2)
+        type: reference
+        options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel', multiple: true }
+      - name: zitat
+        label: Zitat
+        type: text
+      - name: zitat_von
+        label: Zitat von
+        type: string
+      - name: kachel_winter
+        label: Kachelbild Winter
+        type: reference
+        options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel' }
+      - name: kachel_fruehling
+        label: Kachelbild Frühling
+        type: reference
+        options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel' }
+      - name: kachel_sommer
+        label: Kachelbild Sommer
+        type: reference
+        options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel' }
+      - name: kachel_herbst
+        label: Kachelbild Herbst
+        type: reference
+        options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel' }
+      - name: kachel_reisen
+        label: Kachelbild Reisen
+        type: reference
+        options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel' }
+      - name: kachel_ausstellung
+        label: Kachelbild Ausstellung
+        type: reference
+        options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel' }
+      - name: kachel_ausstellung_text
+        label: Text unter der Kachel Ausstellung
+        type: string
+  - name: jahreszeiten
+    label: Jahreszeiten
+    type: file
+    path: inhalt/seiten/jahreszeiten.json
+    fields:
+      - name: banner
+        label: Bild ganz oben (Ausschnitt)
+        type: reference
+        options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel' }
+      - name: winter
+        label: Winter
+        description: Jede Reihe füllt die volle Breite. Am schönsten sind 2 bis 3 Werke pro Reihe.
+        type: object
+        list: { collapsible: { collapsed: false, summary: 'Reihe {index}' } }
+        fields:
+          - name: werke
+            label: Werke in dieser Reihe
+            type: reference
+            options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel', multiple: true }
+      - name: fruehling
+        label: Frühling
+        description: Jede Reihe füllt die volle Breite. Am schönsten sind 2 bis 3 Werke pro Reihe.
+        type: object
+        list: { collapsible: { collapsed: false, summary: 'Reihe {index}' } }
+        fields:
+          - name: werke
+            label: Werke in dieser Reihe
+            type: reference
+            options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel', multiple: true }
+      - name: sommer
+        label: Sommer
+        description: Jede Reihe füllt die volle Breite. Am schönsten sind 2 bis 3 Werke pro Reihe.
+        type: object
+        list: { collapsible: { collapsed: false, summary: 'Reihe {index}' } }
+        fields:
+          - name: werke
+            label: Werke in dieser Reihe
+            type: reference
+            options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel', multiple: true }
+      - name: herbst
+        label: Herbst
+        description: Jede Reihe füllt die volle Breite. Am schönsten sind 2 bis 3 Werke pro Reihe.
+        type: object
+        list: { collapsible: { collapsed: false, summary: 'Reihe {index}' } }
+        fields:
+          - name: werke
+            label: Werke in dieser Reihe
+            type: reference
+            options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel', multiple: true }
+  - name: reisen
+    label: Reisen
+    type: file
+    path: inhalt/seiten/reisen.json
+    fields:
+      - name: banner
+        label: Bild ganz oben (Ausschnitt)
+        type: reference
+        options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel' }
+      - name: text
+        label: Text
+        type: text
+      - name: reihen
+        label: Bilder
+        description: Jede Reihe füllt die volle Breite. Am schönsten sind 2 bis 3 Werke pro Reihe.
+        type: object
+        list: { collapsible: { collapsed: false, summary: 'Reihe {index}' } }
+        fields:
+          - name: werke
+            label: Werke in dieser Reihe
+            type: reference
+            options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel', multiple: true }
+  - name: ausstellung
+    label: Ausstellung
+    type: file
+    path: inhalt/seiten/ausstellung.json
+    fields:
+      - name: banner
+        label: Bild ganz oben (Ausschnitt)
+        type: reference
+        options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel' }
+      - name: bild
+        label: Bild neben den Ausstellungen
+        type: reference
+        options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel' }
+      - name: ausstellung
+        label: Aktuelle Ausstellung
+        type: object
+        fields:
+          - name: titel
+            label: Titel
+            type: string
+          - name: untertitel
+            label: Untertitel
+            type: string
+          - name: zeitraum
+            label: Zeitraum
+            type: string
+          - name: ort
+            label: Ort
+            type: string
+          - name: link
+            label: Link zum Ort (mit https://)
+            type: string
+          - name: strasse
+            label: Straße
+            type: string
+          - name: plz_ort
+            label: PLZ und Ort
+            type: string
+      - name: jahre
+        label: Bisherige Ausstellungen
+        type: object
+        list: { collapsible: { collapsed: true, summary: '{fields.jahr} {fields.ort}' } }
+        fields:
+          - name: jahr
+            label: Jahr
+            type: string
+          - name: ort
+            label: Ort
+            type: string
+      - name: kollektion_titel
+        label: Überschrift der Kollektion
+        type: string
+      - name: kollektion
+        label: Aktuelle Kollektion
+        description: Jede Reihe füllt die volle Breite. Am schönsten sind 2 bis 3 Werke pro Reihe.
+        type: object
+        list: { collapsible: { collapsed: false, summary: 'Reihe {index}' } }
+        fields:
+          - name: werke
+            label: Werke in dieser Reihe
+            type: reference
+            options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel', multiple: true }
+      - name: text
+        label: Text über Verschiedenes
+        type: text
+      - name: reihen
+        label: Verschiedenes
+        description: Jede Reihe füllt die volle Breite. Am schönsten sind 2 bis 3 Werke pro Reihe.
+        type: object
+        list: { collapsible: { collapsed: false, summary: 'Reihe {index}' } }
+        fields:
+          - name: werke
+            label: Werke in dieser Reihe
+            type: reference
+            options: { collection: werke, value: '{basename}', label: '{primary}', search: 'fields.titel', multiple: true }
+  - name: profil
+    label: Profil
+    type: file
+    path: inhalt/seiten/profil.json
+    fields:
+      - name: portrait
+        label: Portrait
+        type: image
+      - name: zitate
+        label: Zitate neben dem Portrait (2)
+        type: text
+        list: { max: 2 }
+      - name: bilder_text
+        label: Meine Bilder
+        type: text
+      - name: technik_text
+        label: Meine Technik
+        type: text
+      - name: vita
+        label: Vita
+        type: object
+        list: { collapsible: { collapsed: true, summary: '{fields.jahr}' } }
+        fields:
+          - name: jahr
+            label: Jahr
+            type: string
+          - name: text
+            label: Text
+            type: text
+      - name: atelierbild
+        label: Bild vom Atelier
+        type: image
+      - name: schlusszitat
+        label: Zitat am Ende
+        type: text
+  - name: kontakt
+    label: Kontaktdaten
+    type: file
+    path: inhalt/seiten/kontakt.json
+    fields:
+      - name: name
+        label: Name
+        type: string
+      - name: strasse
+        label: Straße
+        type: string
+      - name: ort
+        label: PLZ und Ort
+        type: string
+      - name: telefon
+        label: Telefon
+        type: string
+      - name: email
+        label: E-Mail
+        type: string
+      - name: besuch
+        label: Text zum Atelierbesuch
+        type: text

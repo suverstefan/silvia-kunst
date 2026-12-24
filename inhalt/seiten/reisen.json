@@ -1,0 +1,35 @@
+{
+  "banner": "provence",
+  "text": "Meine Inspiration bekomme ich aus der Natur, von Menschen und durch meine Reisen: Neuseeland, Asien, Afrika, Südamerika. Seit 2020 ist mein zweiter Lebensmittelpunkt in Spanien, was mir immer wieder neue Inspiration gibt.",
+  "reihen": [
+    {
+      "werke": [
+        "abendstimmung-im-hafen-von-oakland",
+        "der-trommler"
+      ]
+    },
+    {
+      "werke": [
+        "oakland-bei-nacht"
+      ]
+    },
+    {
+      "werke": [
+        "copa-do-mundo-rio-de-janeiro",
+        "porto-azzurro-elba"
+      ]
+    },
+    {
+      "werke": [
+        "im-tropischen-regenwald",
+        "im-orient"
+      ]
+    },
+    {
+      "werke": [
+        "provence",
+        "toscana"
+      ]
+    }
+  ]
+}

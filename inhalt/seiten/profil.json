@@ -1,0 +1,33 @@
+{
+  "portrait": "/bilder/portrait.webp",
+  "zitate": [
+    "Kreativität bedeutet für mich etwas Magisches. Es heißt, aus dem Nichts etwas zu erschaffen.",
+    "Man kann aus der Sonne einen gelben Fleck machen, oder aus einem gelben Fleck eine Sonne."
+  ],
+  "bilder_text": "Ich male ein Bild um seiner selbst willen. Es steht keine Botschaft darin, aber es soll den Betrachter berühren. Jedem sei selbst überlassen, was er sehen möchte.\n\nMeine Bilder sollen den Betrachter immer wieder zu sich heranholen, sollen die Stimmung, die Auslöser für das Bild ist, wiedergeben, und dürfen sich während des Entstehungsprozesses verändern.",
+  "technik_text": "Bevorzugt male ich mit Acrylfarbe, gegenständlich und abstrakt, auf verschiedenen Grundierungen wie Sand, Holzspänen oder Dispersionsfarbe. Je nach Maluntergrund, Leinwand oder Holz, bekommt das Bild dadurch schon seinen ihm eigenen Charakter.\n\nAber auch die Leichtigkeit eines Aquarells mag ich sehr, und ich übe mich immer wieder in dieser besonderen Technik.\n\nMeine Inspiration bekomme ich aus der Natur, durch meine Reisen (Neuseeland, Asien, Afrika, Südamerika) und von Menschen.",
+  "vita": [
+    {
+      "jahr": "1964",
+      "text": "Geboren in Leutkirch im Allgäu. Kreative Erfahrungen durfte ich in der Schreinerei meines Vaters und bei einem befreundeten Maler der Familie machen."
+    },
+    {
+      "jahr": "1982",
+      "text": "Ausbildung zur Krankenschwester in Friedrichshafen"
+    },
+    {
+      "jahr": "1990",
+      "text": "Umzug nach Rauenberg. Tätig als Personalreferentin, Rücken- und Pilatestrainerin und in der Erziehung meiner drei Kinder."
+    },
+    {
+      "jahr": "1996",
+      "text": "Erste Erfahrungen mit der Malerei, Besuch von verschiedenen Malkursen in Aquarell- und Acryltechnik, ständige autodidaktische Weiterbildung"
+    },
+    {
+      "jahr": "2020",
+      "text": "Seither zweiter Lebensmittelpunkt in Spanien, der mir immer wieder neue Inspiration gibt"
+    }
+  ],
+  "atelierbild": "/bilder/atelier.webp",
+  "schlusszitat": "In der Malerei und in der Kunst gibt es schon vieles oder gar alles, alles ist reproduzierbar, mit oder ohne KI. Aber jedes gemalte Bild ist ein Unikat."
+}

@@ -1,0 +1,88 @@
+{
+  "banner": "schneegloeckchen",
+  "bild": "copa-do-mundo-rio-de-janeiro",
+  "ausstellung": {
+    "titel": "Magie der Farben",
+    "untertitel": "Bilder von Silvia Sulovsky",
+    "zeitraum": "Mai bis November 2026",
+    "ort": "Pit’s Wunder Bar",
+    "link": "https://www.wunderlichs-bar.de/",
+    "strasse": "Hauptstraße 135",
+    "plz_ort": "69242 Mühlhausen"
+  },
+  "jahre": [
+    {
+      "jahr": "2026",
+      "ort": "Pit’s Wunder Bar"
+    },
+    {
+      "jahr": "2017",
+      "ort": "Pecaso Unternehmensberatung"
+    },
+    {
+      "jahr": "2015",
+      "ort": "cbs, Heidelberg"
+    },
+    {
+      "jahr": "2010",
+      "ort": "Orangerie Schwetzingen"
+    },
+    {
+      "jahr": "2005",
+      "ort": "Amtsgericht Wiesloch"
+    },
+    {
+      "jahr": "2000",
+      "ort": "Holiday Inn, Heidelberg"
+    },
+    {
+      "jahr": "1996",
+      "ort": "Café Art, Walldorf"
+    }
+  ],
+  "kollektion_titel": "Aktuelle Kollektion",
+  "kollektion": [
+    {
+      "werke": [
+        "winterbilder-in-produktion"
+      ]
+    }
+  ],
+  "text": "Ich male ein Bild um seiner selbst willen. Es steht keine Botschaft darin, aber es soll den Betrachter berühren.",
+  "reihen": [
+    {
+      "werke": [
+        "flamingos",
+        "die-zuschauer",
+        "badende-frauen"
+      ]
+    },
+    {
+      "werke": [
+        "altes-boot-am-strand",
+        "el-hombre-en-el-burro",
+        "ohne-titel"
+      ]
+    },
+    {
+      "werke": [
+        "der-tukan",
+        "der-golfer",
+        "bambus"
+      ]
+    },
+    {
+      "werke": [
+        "von-allem-etwas",
+        "barleben"
+      ]
+    },
+    {
+      "werke": [
+        "am-wassergraben",
+        "vogel-am-morgen",
+        "abstrakter-vogel"
+      ]
+    }
+  ]
+}

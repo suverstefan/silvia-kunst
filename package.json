@@ -1,0 +1,8 @@
+{
+  "name": "silvia-kunst",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "bau": "node bau.mjs" },
+  "dependencies": { "sharp": "0.35.6" }
+}

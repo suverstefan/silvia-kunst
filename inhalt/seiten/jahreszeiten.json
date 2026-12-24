@@ -1,0 +1,53 @@
+{
+  "banner": "herbstlaub",
+  "winter": [
+    {
+      "werke": [
+        "hirsche-im-winterwald",
+        "winterlandschaft",
+        "wintertage-in-lech"
+      ]
+    }
+  ],
+  "fruehling": [
+    {
+      "werke": [
+        "schneegloeckchen"
+      ]
+    },
+    {
+      "werke": [
+        "fruehling-in-sicht",
+        "lila-tulpen"
+      ]
+    }
+  ],
+  "sommer": [
+    {
+      "werke": [
+        "der-angler",
+        "blick-auf-walldorf"
+      ]
+    },
+    {
+      "werke": [
+        "sommer",
+        "das-meer"
+      ]
+    }
+  ],
+  "herbst": [
+    {
+      "werke": [
+        "herbstlaub",
+        "rote-baeume"
+      ]
+    },
+    {
+      "werke": [
+        "novemberstimmung",
+        "herbstliches-feld"
+      ]
+    }
+  ]
+}
